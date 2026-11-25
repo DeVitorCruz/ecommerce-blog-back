@@ -47,6 +47,8 @@
  use App\Http\Controllers\Api\Platform\AppCatalogController;
  use App\Http\Controllers\Api\Platform\BillingController;
  use App\Http\Controllers\Api\Platform\PlatformContactController;
+ use App\Http\Controllers\Api\Platform\PlatformBlogController;
+ use App\Http\Controllers\Api\Platform\PlatformFaqController;
  use Illuminate\Http\Request;
  use Illuminate\Support\Facades\Route;
 
@@ -186,6 +188,19 @@
             Route::get('contacts/{contact}', [PlatformContactController::class, 'show']);
             Route::post('contacts/{contact}/reply', [PlatformContactController::class, 'reply']);
             Route::delete('contacts/{contact}', [PlatformContactController::class, 'destroy']);
+
+            Route::get('blog', [PlatformBlogController::class, 'index']);
+            Route::get('blog/{blog}', [PlatformBlogController::class, 'show']);
+            Route::post('blog', [PlatformBlogController::class, 'store']);
+            Route::patch('blog/{blog}', [PlatformBlogController::class, 'update']);
+            Route::patch('blog/{blog}/publish', [PlatformBlogController::class, 'publish']);
+            Route::delete('blog/{blog}', [PlatformBlogController::class, 'destroy']);
+
+            Route::get('faq', [PlatformFaqController::class, 'index']);
+            Route::post('faq', [PlatformFaqController::class, 'store']);
+            Route::get('faq/{faq}', [PlatformFaqController::class, 'show']);
+            Route::patch('faq/{faq}', [PlatformFaqController::class, 'update']);
+            Route::delete('faq/{faq}', [PlatformFaqController::class, 'destroy']);
         });
     });
  });
