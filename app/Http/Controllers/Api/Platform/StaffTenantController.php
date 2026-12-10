@@ -15,13 +15,35 @@ class StaffTenantController extends Controller
     /**
      * GET /platform/staff/tenants
      * List all tenants with owner, subscription and app count.
+     * Accepts an optional ?search= query param that matches against
+     * name, slug, or (when all digits) the exact tenant id.
      * 
+     * @param Request $request
      * @return JsonResponse 200, paginated tenant list
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $this->authorize('tenants.view');
+
+        $search = trim($request->query('search', ''));
+
         $tenants = Tenant::with(['owner', 'subscription.plan'])
             ->withCount('apps')
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%");
+
+                    $inner->orWhereHas('owner', function ($ownerQ) use ($search) {
+                        $ownerQ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+
+                    if (ctype_digit($search)) {
+                        $inner->orWhere('id', (int) $search);
+                    }
+                });
+            })
             ->orderByDesc('created_at')
             ->paginate(25);
 
@@ -38,6 +60,8 @@ class StaffTenantController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $this->authorize('tenants.create');
+
         $data = $request->validate([
             'user_id' => 'required|integer|exists:mercatura.users,id',
             'name' => 'required|string|max:100',
@@ -89,6 +113,8 @@ class StaffTenantController extends Controller
      */
     public function show(Tenant $tenant): JsonResponse
     {   
+        $this->authorize('tenants.view');
+
         return response()->json(
             $tenant->load(['owner', 'subscription.plan', 'apps.appType', 'apps.theme', 'apps.domains'])
         );
@@ -104,6 +130,8 @@ class StaffTenantController extends Controller
      */
     public function update(Request $request, Tenant $tenant): JsonResponse 
     {
+        $this->authorize('tenants.edit');
+
         $tenant->update($request->validate([
           'name' => 'sometimes|string|max:100',
           'slug' => 'sometimes|string|max:50|alpha_dash|unique:mercatura.tenants,slug,' . $tenant->id,
@@ -121,6 +149,8 @@ class StaffTenantController extends Controller
      */
     public function destroy(Tenant $tenant): JsonResponse 
     {
+        $this->authorize('tenants.delete');
+
         $tenant->delete();
 
         return response()->json(['message' => 'Tenant deleted.']);
@@ -136,6 +166,8 @@ class StaffTenantController extends Controller
      */
     public function suspend(Tenant $tenant): JsonResponse
     {
+        $this->authorize('tenants.suspend');
+
         if ($tenant->isSuspended()) {
             return response()->json(['message' => 'Tenant is already suspended.'], 422);
         }
@@ -158,6 +190,8 @@ class StaffTenantController extends Controller
      */
     public function activate(Tenant $tenant): JsonResponse
     {
+        $this->authorize('tenants.edit');
+
         if (!$tenant->isSuspended()) {
             return response()->json(['message' => 'Tenant is not suspended.'], 422);
         }
